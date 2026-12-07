@@ -13,8 +13,10 @@ async function routeGoogle(route,d){const req=route.request(),u=new URL(req.url(
  else if(u.hostname==='www.googleapis.com'&&u.pathname.startsWith('/drive/v3/files/'))result={id:sheetId,mimeType:'application/vnd.google-apps.spreadsheet',ownedByMe:true,owners:[{emailAddress:owner}],shared:false,trashed:false,permissions:[{type:'user',role:'owner'}]};
  else if(u.hostname==='sheets.googleapis.com'){
   if(u.pathname==='/v4/spreadsheets'&&method==='POST'){assert.equal(created,0,'never duplicate native Sheet');created++;for(const s of body.sheets)tables[s.properties.title]=s.data[0].rowData.map(r=>r.values.map(x=>x.userEnteredValue.stringValue));result={spreadsheetId:sheetId};}
+  else if(u.pathname.endsWith(':batchUpdate')&&!u.pathname.includes('/values')){for(const q of body.requests)if(q.addSheet)tables[q.addSheet.properties.title]=[];result={};} /* 1.2.64 AIの入力タブを作る */
+  else if(u.pathname.endsWith('/values:batchUpdate')){result={};}
   else if(!u.pathname.includes('/values/'))result={sheets:Object.keys(tables).map(title=>({properties:{title}}))};
-  else{const m=/^'([^']+)'!A(\d+)(?::([A-Z]+)(\d+))?/.exec(decodeURIComponent(u.pathname.split('/values/')[1]));assert(m,u.href);const tab=m[1];assert(tables[tab]);if(method==='POST'){assert.equal(u.searchParams.get('valueInputOption'),'RAW');tables[tab].push(...body.values);result={updates:{updatedRows:body.values.length}};}else result={values:tables[tab].slice(Number(m[2])-1,Number(m[4]||m[2]))};}
+  else{const m=/^'([^']+)'!A(\d+)(?::([A-Z]+)(\d+))?/.exec(decodeURIComponent(u.pathname.split('/values/')[1]));assert(m,u.href);const tab=m[1];assert(tables[tab]);if(method==='PUT'){tables[tab]=body.values;result={};}else if(method==='POST'){assert.equal(u.searchParams.get('valueInputOption'),'RAW');tables[tab].push(...body.values);result={updates:{updatedRows:body.values.length}};}else result={values:tables[tab].slice(Number(m[2])-1,Number(m[4]||m[2]))};}
  }else throw Error('Unexpected Google request '+u.href);
  return route.fulfill({contentType:'application/json',body:JSON.stringify(result)});
 }
