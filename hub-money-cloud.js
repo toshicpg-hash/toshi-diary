@@ -32,7 +32,7 @@
    const props=await request(grant,sheet(config.sheetId)+'?fields=sheets.properties.title');
    if(!props.sheets?.some(s=>s.properties.title===B.TAB))return {missing:true,rows:[B.HEADERS],accounts:B.parse([B.HEADERS]),readAt:new Date().toISOString()};
    // FORMATTED_VALUE preserves zero-prefixed suffixes. Amounts must be plain integers.
-   const get=async()=>{const response=await request(grant,sheet(config.sheetId,'/values/'+encodeURIComponent("'"+B.TAB+"'!A1:J5000"))+'?valueRenderOption=FORMATTED_VALUE');const rows=response.values||[];if(rows.length>=5000)fail('残高の取得上限です。全件を確認できません');return rows;};
+   const get=async()=>{const response=await request(grant,sheet(config.sheetId,'/values/'+encodeURIComponent("'"+B.TAB+"'!A1:M5000"))+'?valueRenderOption=FORMATTED_VALUE');const rows=response.values||[];if(rows.length>=5000)fail('残高の取得上限です。全件を確認できません');return rows;};
    const first=await get(),second=await get();if(!same(first,second))fail('残高の読取り中に内容が変わりました。確認済みにはしていません');
    return {missing:false,rows:second,accounts:B.parse(second),readAt:new Date().toISOString()};
   }

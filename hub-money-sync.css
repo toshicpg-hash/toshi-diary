@@ -60,3 +60,5 @@
 .account-balance h3{font-size:.94rem;margin:0}.account-balance strong{font-size:1.08rem;white-space:nowrap}
 .account-balance p{font-size:.82rem;margin:4px 0;line-height:1.45}
 .account-balance summary{font-size:.82rem;min-height:36px;padding:8px 0}
+
+.account-available{margin-top:6px;padding-top:6px;border-top:1px solid #cbd5e1}
