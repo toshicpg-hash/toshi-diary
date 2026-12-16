@@ -52,3 +52,11 @@
 .account-balance{border:1px solid #cbd5e1;border-radius:12px;padding:12px;min-width:0;overflow-wrap:anywhere}
 .account-balance h3{font-size:1rem;margin:0 0 8px}.account-balance strong{font-size:1.4rem}.account-balance p{font-size:.9rem}
 .account-balances button{min-height:44px;padding:10px 16px;border:1px solid #64748b;border-radius:10px;background:#f8fafc;color:#0f172a;font:inherit}.account-balances button:disabled{opacity:.6}.account-balance summary{min-height:44px;padding-top:10px;cursor:pointer}
+
+/* Compact account rows retain readable labels and touch targets. */
+#accountBalancesRows{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:6px}
+.account-balance{padding:9px 11px;border-radius:9px}
+.account-balance-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.account-balance h3{font-size:.94rem;margin:0}.account-balance strong{font-size:1.08rem;white-space:nowrap}
+.account-balance p{font-size:.82rem;margin:4px 0;line-height:1.45}
+.account-balance summary{font-size:.82rem;min-height:36px;padding:8px 0}
