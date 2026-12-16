@@ -6,7 +6,12 @@
  document.getElementById('moneySyncCard').after(section);
  const status=section.querySelector('#accountBalancesStatus'),button=section.querySelector('button'),list=section.querySelector('#accountBalancesRows');
  const node=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e;};
- function draw(accounts){list.replaceChildren();for(const a of accounts){const card=node('article','');card.className='account-balance';card.append(node('h3',a.label+(a.confirmed?'（末尾 '+a.last4+'）':'')),node('strong',a.confirmed?a.amount.toLocaleString('ja-JP')+' 円':'未確認'));if(a.confirmed){card.append(node('p','残高確認 '+new Date(a.at).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})+'（日本時間）'));const detail=node('details','');detail.append(node('summary','確認根拠'),node('p',a.evidence));card.append(detail);}else card.append(node('p','口座の対応・残高をまだ確認していません'));list.append(card);}}
+ function draw(accounts){list.replaceChildren();for(const a of accounts){
+  const card=node('article','');card.className='account-balance';
+  const heading=node('div','');heading.className='account-balance-heading';heading.append(node('h3',a.label),node('strong',a.confirmed?a.amount.toLocaleString('ja-JP')+' 円':'未確認'));card.append(heading);
+  card.append(node('p',a.branch?a.branch+'｜口座 '+a.accountNumber:a.confirmed?'末尾 '+a.last4+'｜支店・口座番号は未登録':'支店・口座番号は未登録'));
+  if(a.confirmed){card.append(node('p','確認 '+new Date(a.at).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})+'（日本時間）'));const detail=node('details','');detail.append(node('summary','確認根拠'),node('p',a.evidence));card.append(detail);}list.append(card);
+ }}
  draw(B.parse([B.HEADERS]));
  button.onclick=async()=>{button.disabled=true;draw(B.parse([B.HEADERS]));try{
   const before=await root.HubMoneyStore.state(),config=before.meta.config;if(!config||config.owner!==root.HubGoogle.account().email)throw Error('本人の既存のお金台帳への接続を確認してください');
