@@ -46,3 +46,9 @@
 .money-nami-find button{min-height:44px}
 #moneyNamiNotice details>summary{min-height:44px;align-content:center}
 #moneyLedgerView [data-money-record]{scroll-margin-top:12px}
+
+/* Confirmed balances never participate in income/payment totals. */
+#accountBalancesRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.account-balance{border:1px solid #cbd5e1;border-radius:12px;padding:12px;min-width:0;overflow-wrap:anywhere}
+.account-balance h3{font-size:1rem;margin:0 0 8px}.account-balance strong{font-size:1.4rem}.account-balance p{font-size:.9rem}
+.account-balances button{min-height:44px;padding:10px 16px;border:1px solid #64748b;border-radius:10px;background:#f8fafc;color:#0f172a;font:inherit}.account-balances button:disabled{opacity:.6}.account-balance summary{min-height:44px;padding-top:10px;cursor:pointer}

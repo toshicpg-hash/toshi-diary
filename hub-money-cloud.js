@@ -23,6 +23,19 @@
    const [rows,sampleRows]=await together([paged(grant,config.sheetId,'入出金履歴',C.HEADERS),paged(grant,config.sheetId,'端末比較',C.SAMPLE_HEADERS)]),events=[];for(const row of rows){try{const event=C.fromRow(row);await C.verify(event);events.push(event);}catch(error){events.push(C.copy({recordId:C.safeId(String(row[1]))?String(row[1]):null,revisionId:C.safeId(String(row[0]))?String(row[0]):null,invalidRow:C.copy(row),problem:error.message}));}}
    const samples=await C.unpackSamples(sampleRows);samples.issues.push(...C.sampleHeads(samples.samples).issues);const state=await (root.HubMoneyRecovery?root.HubMoneyRecovery.auditEvents(events):C.audit(events)),migration=await C.migrations(state,samples.samples);for(const plan of migration.plans.filter(p=>p.status!=='ready'))for(const row of state.rows)if(row.history.some(r=>r.value?._migration?.planId===plan.id))row.status='migration-pending';state.conflictCount=state.rows.filter(r=>r.status!=='ready').length;return {state,events,sampleRows,samples,migration,settings,readAt:new Date().toISOString()};
   }
+  // Explicit read-only balance retrieval. Never creates a tab or sends money history.
+  async function readBalances(grant,config){
+   const B=root.HubAccountBalances;
+   await privacy(grant,config.sheetId,config.owner);
+   const settings=Object.fromEntries((await values(grant,config.sheetId,'設定','A1:B12')).slice(1));
+   if(settings.format!==C.FORMAT||String(settings.version)!==String(C.VERSION)||settings.owner!==config.owner||settings.ledgerId!==config.ledgerId)fail('お金台帳の本人・識別子が一致しません');
+   const props=await request(grant,sheet(config.sheetId)+'?fields=sheets.properties.title');
+   if(!props.sheets?.some(s=>s.properties.title===B.TAB))return {missing:true,rows:[B.HEADERS],accounts:B.parse([B.HEADERS]),readAt:new Date().toISOString()};
+   // FORMATTED_VALUE preserves zero-prefixed suffixes. Amounts must be plain integers.
+   const get=async()=>{const response=await request(grant,sheet(config.sheetId,'/values/'+encodeURIComponent("'"+B.TAB+"'!A1:H5000"))+'?valueRenderOption=FORMATTED_VALUE');const rows=response.values||[];if(rows.length>=5000)fail('残高の取得上限です。全件を確認できません');return rows;};
+   const first=await get(),second=await get();if(!same(first,second))fail('残高の読取り中に内容が変わりました。確認済みにはしていません');
+   return {missing:false,rows:second,accounts:B.parse(second),readAt:new Date().toISOString()};
+  }
   async function bootstrap(grant,owner){
    let attempt=(await store.state()).meta.createAttempt;if(!attempt){attempt={operationId:crypto.randomUUID(),ledgerId:crypto.randomUUID(),owner,started:false,sheetId:null};await store.putMeta('createAttempt',attempt,null);}if(attempt.owner!==owner)return fail('台帳作成を始めた本人と現在の接続先が違います');
    const name='PAPA HUB 個人入出金 '+attempt.operationId;
@@ -77,7 +90,7 @@
     }
     const receipt={recoveryRequired,requestedWrite,at:new Date().toISOString(),checkpoint:again.state.checkpoint,revisionCount:again.state.revisionCount,recordCount:again.state.rows.length,conflicts:again.state.conflictCount,quarantine:again.state.quarantine.length,samples:again.samples.samples.map(s=>({id:s.id,device:s.device,at:s.at,fingerprint:s.fingerprint})),sampleIssues:again.samples.issues,migration:again.migration.sourceDrift.length?'移行後の端末変更は未照合':again.migration.active?'指定比較から移行済み':'未統合',write,ai:ai?{done:ai.count.done,review:ai.count.review,error:ai.error||null}:null};await store.putMeta('remote:'+config.ledgerId,receipt);return {ok:!recoveryRequired&&again.state.quarantine.length===0&&again.state.conflictCount===0&&again.samples.issues.length===0&&again.migration.sourceDrift.length===0&&!again.migration.plans.some(p=>p.status!=='ready'),state:again.state,receipt,samples:again.samples};
    }finally{active=false;}}
-  return {read,sync,bootstrap,connect,privacy,active:()=>active};
+  return {read,readBalances,sync,bootstrap,connect,privacy,active:()=>active};
  }
  root.HubMoneyCloud={create,SCOPE,TABS,settingsRows};
 })(globalThis);

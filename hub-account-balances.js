@@ -1,0 +1,28 @@
+/* Confirmed bank snapshots: read-only, separate from money events and totals. */
+(function(root){
+ 'use strict';
+ const TAB='口座残高',HEADERS=['確認ID','口座枠','銀行名','口座の参照','口座末尾4桁','確認残高（円）','残高確認日時','確認根拠'];
+ const SLOTS=[...Array.from({length:4},(_,i)=>({id:'tama-'+(i+1),bank:'多摩信用金庫',label:'多摩信用金庫 '+(i+1)})),{id:'mizuho-1',bank:'みずほ銀行',label:'みずほ銀行'},{id:'ryukyu-1',bank:'琉球銀行',label:'琉球銀行'}];
+ const fail=m=>{throw Error(m);};
+ function parse(rows,{now=Date.now()}={}){
+  if(!Array.isArray(rows)||JSON.stringify(rows[0])!==JSON.stringify(HEADERS))fail('口座残高の列を確認できません');
+  const groups=new Map(),ids=new Map(),references=new Map();
+  rows.slice(1).forEach((row,i)=>{
+   if(!Array.isArray(row))fail('口座残高の行形式が違います');if(row.every(x=>x===''||x===null))return;
+   if(row.length!==8)fail('口座残高 '+(i+2)+'行目の列数が違います');
+   const [id,slot,bank,reference,last4,raw,at,evidence]=row,def=SLOTS.find(s=>s.id===slot);
+   if(!def||bank!==def.bank)fail('口座枠と銀行の対応を確認してください');
+   if(typeof id!=='string'||! /^[A-Za-z0-9:_-]{1,150}$/.test(id)||typeof reference!=='string'||!reference.trim()||reference.length>200||typeof last4!=='string'||!/^\d{4}$/.test(last4))fail('確認ID・口座の参照・末尾4桁を確認してください');
+   if(typeof evidence!=='string'||!evidence.trim()||evidence.length>1000)fail('残高の確認根拠が必要です');
+   if(typeof raw!=='number'&&!(typeof raw==='string'&&/^-?(0|[1-9]\d*)$/.test(raw)))fail('残高は円単位の整数で確認してください');
+   const amount=Number(raw);if(!Number.isSafeInteger(amount))fail('残高は円単位の整数で確認してください');
+   if(typeof at!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/.test(at)||!Number.isFinite(Date.parse(at))||Date.parse(at)>now||new Date(at.slice(0,10)+'T00:00:00Z').toISOString().slice(0,10)!==at.slice(0,10))fail('残高確認日時は実際に確認した日時と時差が必要です');
+   const key=JSON.stringify(row);if(ids.has(id)){if(ids.get(id)!==key)fail('同じ確認IDに異なる残高があります');return;}ids.set(id,key);
+   const ref=reference.trim();if(references.has(ref)&&references.get(ref)!==slot)fail('同じ口座が複数の枠にあります');references.set(ref,slot);
+   const group=groups.get(slot)||[];if(group.some(s=>s.reference!==ref||s.last4!==last4))fail('同じ口座枠の識別情報が変わっています');
+   group.push({id,slot,reference:ref,last4,amount,at,evidence});groups.set(slot,group);
+  });
+  return SLOTS.map(s=>{const group=(groups.get(s.id)||[]).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));if(!group.length)return {...s,confirmed:false};const latest=group[0];if(group.some(x=>Date.parse(x.at)===Date.parse(latest.at)&&x.amount!==latest.amount))fail('同じ確認日時の残高が一致しません');return {...s,...latest,confirmed:true};});
+ }
+ root.HubAccountBalances={TAB,HEADERS,SLOTS,parse};if(typeof module!=='undefined')module.exports=root.HubAccountBalances;
+})(globalThis);
